@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ATM Simulator</title>
+<style>
+body {
+    font-family: 'Arial', sans-serif;
+    margin:0; padding:0;
+    display:flex; justify-content:center; align-items:center;
+    min-height:100vh;
+    background: linear-gradient(0deg, #f5f5f5, #a0e7e5);
+    transition: background 1s linear;
+}
+
+.atm-container {
+    background: #fff;
+    padding: 30px 40px;
+    border-radius: 15px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+    width: 100%;
+    max-width: 400px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+}
+
+.atm-container h1 {
+    margin-bottom: 20px;
+    color: #333;
+}
+
+input {
+    width: 80%;
+    padding: 10px;
+    margin: 10px 0;
+    border-radius: 5px;
+    border: 1px solid #ccc;
+    font-size: 16px;
+}
+
+button {
+    padding: 10px 20px;
+    margin: 5px;
+    border: none;
+    background: #4caf50;
+    color: white;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+button:hover {
+    transform: scale(1.1);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+}
+
+.menu-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.message {
+    color: #ff5722;
+    margin-top: 10px;
+    font-weight: bold;
+    opacity:0;
+    transition: opacity 0.5s;
+    min-height: 20px;
+}
+
+#balance-display {
+    font-size: 20px;
+    font-weight: bold;
+    margin: 15px 0;
+}
+
+/* Confetti */
+.confetti {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    background: #f39c12;
+    top: 0;
+    left: 50%;
+    opacity: 0.7;
+    pointer-events: none;
+    animation: fall 2s linear forwards;
+}
+@keyframes fall {
+    to { transform: translateY(300px) rotate(360deg); opacity:0; }
+}
+
+/* Responsive */
+@media(max-width:450px){
+    .atm-container { padding: 20px; width:90%; }
+    input { width: 90%; }
+    button { width: 45%; margin: 5px 2px; }
+}
+</style>
+</head>
+<body>
+<div class="atm-container">
+    <h1>ATM Simulator</h1>
+
+    <div id="setup-section">
+        <h2>Setup Account</h2>
+        <input type="number" id="pin-input" placeholder="Set PIN">
+        <input type="number" id="balance-input" placeholder="Set Initial Balance">
+        <button onclick="setupAccount()">Setup Account</button>
+    </div>
+
+    <div id="login-section" style="display:none;">
+        <h2>Login</h2>
+        <input type="number" id="login-pin" placeholder="Enter PIN">
+        <button onclick="login()">Login</button>
+        <p id="login-message" class="message"></p>
+    </div>
+
+    <div id="menu-section" style="display:none;">
+        <h2>ATM Menu</h2>
+        <p id="balance-display">Balance: $0</p>
+        <input type="number" id="amount-input" placeholder="Amount">
+        <div class="menu-buttons">
+            <button onclick="checkBalance()">Check Balance</button>
+            <button onclick="deposit()">Deposit</button>
+            <button onclick="withdraw()">Withdraw</button>
+            <button onclick="logout()">Exit</button>
+        </div>
+        <p id="menu-message" class="message"></p>
+    </div>
+</div>
+
+<script>
+let account = {
+    pin: localStorage.getItem("atmPin") ? parseInt(localStorage.getItem("atmPin")) : null,
+    balance: localStorage.getItem("atmBalance") ? parseInt(localStorage.getItem("atmBalance")) : null
+};
+
+// Setup first-time
+function setupAccount() {
+    const pin = document.getElementById('pin-input').value;
+    const balance = document.getElementById('balance-input').value;
+    if(!pin || !balance){ alert("Enter PIN & balance"); return; }
+    account.pin = parseInt(pin);
+    account.balance = parseInt(balance);
+    localStorage.setItem("atmPin", account.pin);
+    localStorage.setItem("atmBalance", account.balance);
+    document.getElementById('setup-section').style.display = "none";
+    document.getElementById('login-section').style.display = "block";
+}
+
+if(account.pin!==null && account.balance!==null){
+    document.getElementById('setup-section').style.display="none";
+    document.getElementById('login-section').style.display="block";
+}
+
+function login(){
+    const loginPin = parseInt(document.getElementById('login-pin').value);
+    const msg = document.getElementById('login-message');
+    if(loginPin===account.pin){
+        msg.textContent="";
+        document.getElementById('login-section').style.display="none";
+        document.getElementById('menu-section').style.display="block";
+        updateBalanceDisplay();
+        animateBackground();
+    } else {
+        msg.textContent="Incorrect PIN!";
+        msg.style.opacity=1;
+        setTimeout(()=>msg.style.opacity=0,1500);
+    }
+}
+
+// Animate balance smoothly
+function updateBalanceDisplay(newBalance){
+    const elem = document.getElementById('balance-display');
+    if(newBalance!==undefined){
+        animateValue(elem,account.balance,newBalance,600);
+        account.balance=newBalance;
+        localStorage.setItem("atmBalance",account.balance);
+    } else {
+        elem.textContent=`Balance: $${account.balance}`;
+    }
+}
+
+function animateValue(element,start,end,duration){
+    let range = end-start;
+    let current=start;
+    let increment=range/(duration/20);
+    let timer=setInterval(()=>{
+        current+=increment;
+        if((increment>0 && current>=end)||(increment<0 && current<=end)){
+            current=end;
+            clearInterval(timer);
+        }
+        element.textContent=`Balance: $${Math.floor(current)}`;
+    },20);
+}
+
+// Show messages
+function showMessage(msg){
+    const elem=document.getElementById('menu-message');
+    elem.textContent=msg;
+    elem.style.opacity=1;
+    if(msg.includes("deposited") && parseInt(document.getElementById('amount-input').value)>=500){
+        launchConfetti();
+    }
+    setTimeout(()=>{elem.style.opacity=0;},2000);
+}
+
+function checkBalance(){ updateBalanceDisplay(); showMessage(""); }
+
+function deposit(){
+    const amount=parseInt(document.getElementById('amount-input').value);
+    if(amount>0){
+        const newBal=account.balance+amount;
+        updateBalanceDisplay(newBal);
+        showMessage(`$${amount} deposited successfully.`);
+    } else showMessage("Enter valid amount!");
+    document.getElementById('amount-input').value="";
+}
+
+function withdraw(){
+    const amount=parseInt(document.getElementById('amount-input').value);
+    if(amount>0){
+        if(amount<=account.balance){
+            const newBal=account.balance-amount;
+            updateBalanceDisplay(newBal);
+            showMessage(`$${amount} withdrawn successfully.`);
+        } else showMessage("Insufficient balance!");
+    } else showMessage("Enter valid amount!");
+    document.getElementById('amount-input').value="";
+}
+
+function logout(){
+    document.getElementById('menu-section').style.display="none";
+    document.getElementById('login-section').style.display="block";
+    document.getElementById('login-pin').value="";
+}
+
+// Background gradient animation
+let angle=0;
+function animateBackground(){
+    setInterval(()=>{
+        angle+=0.5;
+        document.body.style.background=`linear-gradient(${angle}deg,#f5f5f5,#a0e7e5)`;
+    },50);
+}
+
+// Confetti effect
+function launchConfetti(){
+    for(let i=0;i<30;i++){
+        let conf=document.createElement('div');
+        conf.className='confetti';
+        conf.style.left=Math.random()*100+'%';
+        conf.style.background=`hsl(${Math.random()*360},70%,60%)`;
+        document.querySelector('.atm-container').appendChild(conf);
+        setTimeout(()=>conf.remove(),2000);
+    }
+}
+</script>
+</body>
+</html>
